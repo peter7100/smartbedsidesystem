@@ -88,7 +88,7 @@ class TestUserStory2(unittest.TestCase):
         mock_gpio_output.reset_mock()  # Ignore GPIO.output calls made by the constructor.
         system.alarm_on = True
         system.manage_alarm()
-        # Assert that the buzzer was turned OFF.
+           # Assert that the buzzer was turned OFF.
         mock_gpio_output.assert_called_once_with(system.BUZZER_PIN, False)
         # Assert that the alarm status was updated to OFF.
         self.assertFalse(system.alarm_on)
