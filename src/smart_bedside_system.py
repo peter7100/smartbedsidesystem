@@ -19,7 +19,30 @@ class SmartBedsideSystem:
     O2_SERVO_PIN = 12  # MG90S servo motor controlling the oxygen delivery valve (see User Story #4).
     ALARM_LED_PIN = 18
 
+
+    # Vital sign thresholds
+    MIN_SPO2 = 70
+    MAX_SPO2 = 100
+
+    MIN_HEART_RATE = 50
+    MAX_HEART_RATE = 130
+
+    # Oxygen valve thresholds
+    SEVERE_HYPOXIA_THRESHOLD = 90
+    MILD_HYPOXIA_THRESHOLD = 95
+
+    # Servo configuration
+    SERVO_FREQUENCY = 50
+    SERVO_MIN_DUTY = 5.0
+    SERVO_MAX_DUTY = 10.0
+
     def __init__(self):
+
+        GPIO.setup(
+            self.ALARM_LED_PIN,
+            GPIO.OUT,
+            initial=GPIO.LOW
+        )
         self.MIN_HEART_RATE = 50
         self.MAX_HEART_RATE = 130
 
@@ -93,13 +116,15 @@ class SmartBedsideSystem:
         self.alarm_on = alarm_required
         # See User Story #2.
 
-    def stop_alarm(self) -> None:
+    def stop_alarm1(self) -> None:
         """
         Stop the alarm if the pushbutton is pressed. Otherwise, leave the alarm unchanged.
         """
         if GPIO.input(self.BUTTON_PIN):
             GPIO.output(self.BUZZER_PIN, False)
-            self.alarm_on = False
+            GPIO.output(self.ALARM_LED_PIN, False)
+
+            self.alarm_on =False
         # See User Story #3.
 
     def set_o2_valve_angle(self, angle: float) -> None:
@@ -108,16 +133,28 @@ class SmartBedsideSystem:
         Args: angle (float): The target valve angle in degrees, between 0 and 180 degrees, inclusive.
         Raises: SmartBedsideError: If the target angle is outside the valid range of 0 to 180 degrees.
         """
-        if angle < 0 or angle > 180:
-            raise SmartBedsideError()
+        if (
+            isinstance(angle, bool)
+            or not isinstance(angle, (int, float))
+            or not 0 <= angle <= 180
+        ):
+            raise SmartBedsideError(
+                "Valve angle must be between 0 and 180 degrees."
+            )
 
-        duty_cycle = 5.0 + (angle / 36.0)
+        duty_cycle = (
+            self.SERVO_MIN_DUTY
+            + (angle / 180.0)
+            * (self.SERVO_MAX_DUTY - self.SERVO_MIN_DUTY)
+        )
 
         self.o2_servo.ChangeDutyCycle(duty_cycle)
-        self.o2_valve_angle = angle
+
+        self.o2_valve_angle = float(angle)
+
         # See User Story #4.
 
-    def manage_oxygen_valve(self) -> None:
+    def manage_oxygen_valve1(self) -> None:
         """
         Automatically regulate the oxygen delivery valve based on the
         patient's blood oxygen saturation (SpO₂).
@@ -126,12 +163,18 @@ class SmartBedsideSystem:
         Raises: SmartBedsideError: If the SpO₂ reading is invalid (propagated from read_vital_signs()).
         """
 
-        spo2 = self.read_vital_signs()
+        spo2, heart_rate = self.read_vital_signs()
 
-        if spo2 >= 95:
-            self.set_o2_valve_angle(0)
+        if spo2 < self.SEVERE_HYPOXIA_THRESHOLD:
+            target_angle = 180.0
+
+        elif spo2 < self.MILD_HYPOXIA_THRESHOLD:
+            target_angle = 90.0
+
         else:
-            self.set_o2_valve_angle(180)
+            target_angle = 0.0
+
+        self.set_o2_valve_angle(target_angle)
         # See User Story #5.
 
 
