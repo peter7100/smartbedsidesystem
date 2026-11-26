@@ -19,6 +19,7 @@ class SmartBedsideSystem:
     O2_SERVO_PIN = 12  # MG90S servo motor controlling the oxygen delivery valve (see User Story #4).
 
     def __init__(self):
+        self.MIN_SPO2 = None
         GPIO.setmode(GPIO.BOARD)  # Refer to the GPIO pins by their physical number on the board.
         GPIO.setwarnings(False)  # Disable warnings.
 
@@ -39,18 +40,33 @@ class SmartBedsideSystem:
 
         #self.o2_valve_angle = None  # Replace None by initializing the valve angle, in degrees (see User Story #4).
 
-    def read_vital_signs(self) -> int:
+    def read_vital_signs(self) -> list:
         """
         Read the patient's blood oxygen saturation (SpO₂).
         Returns: int: SpO₂ percentage (70–100).
         Raises: SmartBedsideError: If the sensor returns an invalid reading (-1).
         """
         spo2 = self.spo2_hr_sensor.get_spo2()
+        heart_rate = self.spo2_hr_sensor.get_heartbeat()
 
         if spo2 == -1:
             raise SmartBedsideError("Invalid SpO2 reading.")
 
-        return spo2
+        if heart_rate == -1:
+            raise SmartBedsideError("Invalid heart rate reading.")
+
+        if not isinstance(spo2, (int, float)) or isinstance(spo2, bool):
+            raise SmartBedsideError("Invalid SpO2 data.")
+
+        if not isinstance(heart_rate, (int, float)) or isinstance(heart_rate, bool):
+            raise SmartBedsideError("Invalid heart rate data.")
+
+
+
+        if not 1 <= heart_rate <= 300:
+            raise SmartBedsideError("Heart rate reading outside valid range.")
+
+        return [spo2, heart_rate]
         # See User Story #1.
 
     def manage_alarm(self) -> None:
@@ -108,3 +124,5 @@ class SmartBedsideSystem:
         else:
             self.set_o2_valve_angle(180)
         # See User Story #5.
+
+
