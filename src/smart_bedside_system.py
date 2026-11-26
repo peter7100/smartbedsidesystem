@@ -154,7 +154,7 @@ class SmartBedsideSystem:
 
         # See User Story #4.
 
-    def manage_oxygen_valve1(self) -> None:
+    def manage_oxygen_valve(self) -> None:
         """
         Automatically regulate the oxygen delivery valve based on the
         patient's blood oxygen saturation (SpO₂).
