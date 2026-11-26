@@ -17,8 +17,12 @@ class SmartBedsideSystem:
     BUZZER_PIN = 22  # KY-012 active buzzer used as the alarm (see User Story #2).
     BUTTON_PIN = 16  # B3F-1020 pushbutton used to stop the alarm (see User Story #3).
     O2_SERVO_PIN = 12  # MG90S servo motor controlling the oxygen delivery valve (see User Story #4).
+    ALARM_LED_PIN = 18
 
     def __init__(self):
+        self.MIN_HEART_RATE = 50
+        self.MAX_HEART_RATE = 130
+
         self.MIN_SPO2 = None
         GPIO.setmode(GPIO.BOARD)  # Refer to the GPIO pins by their physical number on the board.
         GPIO.setwarnings(False)  # Disable warnings.
@@ -63,7 +67,7 @@ class SmartBedsideSystem:
 
 
 
-        if not 1 <= heart_rate <= 300:
+        if not 1 <= heart_rate <= 130:
             raise SmartBedsideError("Heart rate reading outside valid range.")
 
         return [spo2, heart_rate]
@@ -74,14 +78,19 @@ class SmartBedsideSystem:
         Activate or deactivate the alarm based on the patient's blood oxygen saturation (SpO₂).
         Raises: SmartBedsideError: If the SpO₂ reading is invalid (propagated from read_vital_signs()).
         """
-        spo2 = self.read_vital_signs()
 
-        if spo2 < 88:
-            GPIO.output(self.BUZZER_PIN, True)
-            self.alarm_on = True
-        else:
-            GPIO.output(self.BUZZER_PIN, False)
-            self.alarm_on = False
+        spo2, heart_rate = self.read_vital_signs()
+
+        alarm_required = (
+                spo2 < 88
+                or heart_rate < self.MIN_HEART_RATE
+                or heart_rate > self.MAX_HEART_RATE
+        )
+
+        GPIO.output(self.BUZZER_PIN, alarm_required)
+        GPIO.output(self.ALARM_LED_PIN, alarm_required)
+
+        self.alarm_on = alarm_required
         # See User Story #2.
 
     def stop_alarm(self) -> None:
