@@ -116,7 +116,7 @@ class SmartBedsideSystem:
         self.alarm_on = alarm_required
         # See User Story #2.
 
-    def stop_alarm1(self) -> None:
+    def stop_alarm(self) -> None:
         """
         Stop the alarm if the pushbutton is pressed. Otherwise, leave the alarm unchanged.
         """
